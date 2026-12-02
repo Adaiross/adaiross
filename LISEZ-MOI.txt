@@ -1,0 +1,19 @@
+# Adaiross’ Games — application web installable
+
+## Contenu
+- `index.html` : la station de jeux d'origine.
+- `manifest.webmanifest` : informations d'installation de l'application.
+- `sw.js` : mise en cache de l'application pour une ouverture hors ligne après le premier chargement.
+- `icon.svg` : icône de l'application.
+
+## Mise en ligne gratuite
+1. Crée un compte sur GitHub.
+2. Crée un dépôt public nommé `adaiross-games`.
+3. Dépose les 4 fichiers de ce dossier à la racine du dépôt.
+4. Dans **Settings > Pages**, choisis **Deploy from a branch**, branche `main`, dossier `/root`, puis sauvegarde.
+5. GitHub Pages fournit une adresse HTTPS. Ouvre-la sur ton téléphone ou ordinateur.
+6. Sur Android/Chrome : menu ⋮ > **Installer l'application** ou **Ajouter à l'écran d'accueil**.
+   Sur iPhone : Safari > Partager > **Sur l'écran d'accueil**.
+
+Le mode hors ligne fonctionne après le premier chargement complet, une fois le service worker installé.
+Les fonctions multijoueur en ligne ne sont pas créées par cette conversion : elles nécessitent un serveur/backend temps réel et une configuration adaptée.

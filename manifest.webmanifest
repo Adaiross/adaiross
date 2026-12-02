@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Adaiross’ Games",
+  "short_name": "Adaiross Games",
+  "description": "Ta station de jeux personnelle.",
+  "lang": "fr-FR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f5f7",
+  "theme_color": "#00c3e3",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
