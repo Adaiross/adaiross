@@ -1,4 +1,4 @@
-const CACHE = "adaiross-games-v2";
+const CACHE = "adaiross-games-v3";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(APP_SHELL)));
