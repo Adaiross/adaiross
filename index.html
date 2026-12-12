@@ -220,7 +220,20 @@ canvas{background:#0b0e1a;border-radius:12px;max-width:100%;touch-action:none;bo
 #sleep{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:grid;place-items:center;font-size:64px;font-weight:300;opacity:0;pointer-events:none;transition:opacity .6s;cursor:pointer}
 #sleep.on{opacity:1;pointer-events:auto}
 #sleep small{display:block;font-size:14px;opacity:.5;text-align:center;margin-top:8px}
-@media(max-width:560px){.tile{width:140px;height:140px;font-size:58px}.label{font-size:19px}.dock{gap:10px}.dock button{width:48px;height:48px;font-size:21px}.status .t{display:none}}
+.vbar{display:flex;align-items:center;gap:4px;margin:0 auto 4px;padding:6px 10px 10px;border-radius:14px;background:rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.08);position:relative;width:max-content}
+.vbar button{width:44px;height:38px;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:10px;transition:background .2s,transform .2s}
+.vbar button:focus{outline:none}.vbar button:focus-visible{outline:3px solid var(--cyan)}.vbar button:hover{background:rgba(0,0,0,.05)}.vbar button:active{transform:scale(.9)}
+.vbar svg{width:24px;height:24px;fill:#6f7a8f;transition:fill .2s}
+.vbar button.on svg{fill:#4a5670}
+.vbar .ind{position:absolute;bottom:4px;height:4px;width:34px;border-radius:2px;background:#8ec9d4;transition:left .3s cubic-bezier(.3,1.4,.5,1)}
+body.dark .vbar{background:rgba(20,22,36,.6)}body.dark .vbar svg{fill:#aab3c8}body.dark .vbar button.on svg{fill:#fff}
+.rail.grid{flex-wrap:wrap;justify-content:center;align-content:flex-start;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;gap:18px;padding:18px max(20px,calc(50vw - 330px)) 26px;max-height:100%}
+.rail.grid .tile{width:100px;height:100px;font-size:44px;border-radius:9px;scroll-snap-align:none}
+.rail.grid .tile.sel{transform:scale(1.1)}
+.rail.grid .tile.sel:before{inset:-6px;border-width:3px;border-radius:12px}.rail.grid .tile.sel:after{inset:-10px;border-radius:16px}
+main.grid{justify-content:flex-start;padding-top:6px}
+main.grid .label{padding:0;justify-content:center;height:34px}
+@media(max-width:560px){.rail.grid .tile{width:78px;height:78px;font-size:34px}.rail.grid{gap:14px}.tile{width:140px;height:140px;font-size:58px}.label{font-size:19px}.dock{gap:10px}.dock button{width:48px;height:48px;font-size:21px}.status .t{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
 </head>
@@ -232,7 +245,12 @@ canvas{background:#0b0e1a;border-radius:12px;max-width:100%;touch-action:none;bo
     <svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 5.5a13 13 0 0 1 18 0M5.5 9a8 8 0 0 1 11 0"/><circle cx="11" cy="13" r="1.4" fill="currentColor"/></svg>
     <div class="bat"><b></b></div></div>
 </header>
-<main>
+<main id="main">
+  <div class="vbar" id="vbar" role="group" aria-label="Affichage des jeux">
+    <button id="v1" title="Grandes icônes (une rangée)" aria-label="Grandes icônes"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+    <button id="v4" title="Petites icônes (plusieurs rangées)" aria-label="Petites icônes"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
+    <i class="ind" id="vind"></i>
+  </div>
   <div class="label" id="label"></div>
   <div class="rail" id="rail" role="listbox" aria-label="Jeux"></div>
 </main>
@@ -449,13 +467,27 @@ document.addEventListener("keydown",function(e){
   if(introEl.classList.contains("on")){if(e.key==="Enter"){closeIntro();launch()}return}
   if(over.classList.contains("open")||sheet.classList.contains("on"))return;
   if(e.key==="ArrowRight")select(sel+1);else if(e.key==="ArrowLeft")select(sel-1);else if(e.key==="Enter")showIntro();
+  else if(rail.classList.contains("grid")&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();var c=gridCols();select(sel+(e.key==="ArrowDown"?c:-c))}
 });
 var bub=$("#bub");
 for(var k=0;k<14;k++){var s=document.createElement("i"),z=20+Math.random()*60;s.style.cssText="width:"+z+"px;height:"+z+"px;left:"+Math.random()*100+"%;animation-duration:"+(14+Math.random()*16)+"s;animation-delay:-"+Math.random()*20+"s";bub.appendChild(s)}
 function tick(){var d=new Date(),t=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});$("#clock").textContent=t;$("#sc").textContent=t}
 tick();setInterval(tick,15000);
 var wi=LS.get("wpimg",null);if(wi)setImg(wi);else setWP(LS.get("wp",0));
-opts();select(0);
+/* ---------- affichage façon 3DS : grandes ou petites icônes ---------- */
+function gridCols(){var y=tiles[0].offsetTop,n=0;tiles.forEach(function(t){if(t.offsetTop===y)n++});return n||1}
+function setView(v,anim){
+  var grid=v==="grid";rail.classList.toggle("grid",grid);$("#main").classList.toggle("grid",grid);
+  $("#v1").classList.toggle("on",!grid);$("#v4").classList.toggle("on",grid);
+  var b=grid?$("#v4"):$("#v1");$("#vind").style.left=(b.offsetLeft+5)+"px";
+  LS.set("view",v);
+  if(anim){rail.animate([{opacity:0,transform:"scale(.94)"},{opacity:1,transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"});
+    tiles.forEach(function(t){t.style.animation="none"})}
+  setTimeout(function(){tiles[sel].scrollIntoView({inline:"center",block:"nearest"})},anim?300:0);
+}
+$("#v1").onclick=function(){setView("row",true)};
+$("#v4").onclick=function(){setView("grid",true)};
+opts();select(0);setView(LS.get("view","row"),false);
 </script>
 </body>
 </html>
