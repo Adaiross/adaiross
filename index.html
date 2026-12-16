@@ -64,7 +64,7 @@
     raw=raw||'';
     if((cache[topic]||'')===raw)return; // écho de notre propre écriture : déjà appliqué
     if(raw)cache[topic]=raw;else delete cache[topic];
-    Object.keys(subs).forEach(function(k){var s=subs[k];if(match(s.topic,topic))fire(s)});
+    Object.keys(subs).forEach(function(k){var s=subs[k];if(match(s.topic,topic)&&(s.ready||(s.once&&raw)))fire(s)});
   }
   function onMsg(topic,payload){store(topic,payload?new TextDecoder().decode(payload):'')}
   function write(topic,raw){
@@ -73,12 +73,13 @@
       c.publish(topic,raw,{qos:1,retain:true},function(e){e?ko(e):ok()});
     })});
   }
-  function listen(kind,topic,cb,err){
-    var k=++subId,s={kind:kind,topic:topic,cb:cb,ready:false};subs[k]=s;
+  function listen(kind,topic,cb,err,opt){
+    opt=opt||{};
+    var k=++subId,s={kind:kind,topic:topic,cb:cb,ready:false,once:!!opt.once};subs[k]=s;
     connect().then(function(c){
       c.subscribe(topic,{qos:1},function(e){
         if(e){if(err)err(e);return}
-        setTimeout(function(){if(subs[k]){s.ready=true;fire(s)}},500); // laisse arriver les données déjà stockées
+        setTimeout(function(){if(subs[k]){s.ready=true;fire(s)}},opt.wait||500); // laisse arriver les données déjà stockées
       });
     }).catch(function(e){if(err)err(e)});
     return function(){
@@ -98,7 +99,7 @@
       set:function(o){return write(t,JSON.stringify(o))},
       update:function(o){var cur={};try{cur=JSON.parse(cache[t]||'{}')}catch(e){}for(var k in o)cur[k]=o[k];return write(t,JSON.stringify(cur))},
       delete:function(){return write(t,'')},
-      get:function(){return new Promise(function(ok,ko){var u=listen('doc',t,function(s){u();ok(s)},ko)})},
+      get:function(){return new Promise(function(ok,ko){var done=false,u=listen('doc',t,function(s){if(done)return;done=true;setTimeout(function(){u()},0);ok(s)},ko,{once:true,wait:2500})})},
       onSnapshot:function(cb,err){return listen('doc',t,cb,err)}
     };
   }
@@ -262,6 +263,7 @@ main.grid .label{padding:0;justify-content:center}
 .soc-add{display:flex;gap:8px;margin:16px 0 4px}.soc-add input{flex:1;min-width:0;font-family:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid #dfe3ea}
 .soc-msg{min-height:20px;margin:4px 2px 10px;font-weight:600;font-size:14px}.soc-msg.ok{color:#1f9d55}.soc-msg.ko{color:#e0243a}
 .soc-h{margin:6px 2px 10px;font-size:15px;color:#6b7280}
+.soc-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.soc-link small{color:#6b7280;font-size:13px}.soc-link small.ok{color:#1f9d55}.soc-link small.ko{color:#e0243a}
 .soc-empty{color:#6b7280;text-align:center;padding:14px;line-height:1.5}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;width:100%}
 .ggrid button{border:0;border-radius:16px;padding:14px 8px;color:#fff;background:var(--g);font-family:inherit;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:transform .15s;box-shadow:0 4px 12px rgba(0,0,0,.15)}
@@ -564,8 +566,8 @@ function eh(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;
 function initial(n){return (String(n||"?").trim()[0]||"?").toUpperCase()}
 var SOCP=null;
 function myUid(){return Promise.resolve().then(function(){return window.ADGNET.use("user")}).then(function(u){return u.id()})}
-function soc(){if(SOCP)return SOCP;SOCP=Promise.race([Promise.resolve().then(function(){return window.ADGNET.use("db")}),new Promise(function(_,r){setTimeout(function(){r(new Error("délai"))},9000)})]);SOCP.catch(function(){SOCP=null});return SOCP}
-function getDoc(p){return soc().then(function(db){return Promise.race([db.doc(p).get(),new Promise(function(_,r){setTimeout(function(){r(new Error("délai"))},6000)})])}).then(function(x){return x&&x.exists?x.data():null})}
+function soc(){if(SOCP)return SOCP;SOCP=Promise.race([Promise.resolve().then(function(){return window.ADGNET.use("db")}),new Promise(function(_,r){setTimeout(function(){r(new Error("délai"))},18000)})]);SOCP.catch(function(){SOCP=null});return SOCP}
+function getDoc(p){return soc().then(function(db){return Promise.race([db.doc(p).get(),new Promise(function(_,r){setTimeout(function(){r(new Error("délai"))},10000)})])}).then(function(x){return x&&x.exists?x.data():null})}
 function setDoc(p,v){return soc().then(function(db){return db.doc(p).set(v)})}
 function toast(t,sub){var e=$("#stoast");e.innerHTML=eh(t)+(sub?"<small>"+eh(sub)+"</small>":"");e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove("on")},4200)}
 function copyText(t){
@@ -614,14 +616,18 @@ function openSocial(){
   var f=friends();
   openSheet("Social",'<div class="soc-me"><div class="av2">'+eh(initial(ME_NAME))+'</div><div><b>'+eh(ME_NAME||"")+'</b><small>Ton pseudo : tes amis t’ajoutent avec</small></div><button class="sbtn" data-a="edit">Modifier</button></div>'
     +'<form class="soc-add" id="fadd"><input id="fin" maxlength="14" placeholder="Pseudo d’un ami" autocomplete="off"><button class="sbtn inv">Ajouter</button></form><p class="soc-msg" id="fmsg"></p>'
+    +'<div class="soc-link"><button class="sbtn" data-a="link">🔗 Copier mon lien d’ami</button><small id="fnet">Connexion au serveur…</small></div>'
     +'<p class="soc-h">Mes amis ('+f.length+')</p><div id="flist">'+(f.length?f.map(function(x,i){return '<div class="frow" style="animation-delay:'+(i*.05)+'s"><div class="av2" style="background:'+GAMES[i%GAMES.length].g+'">'+eh(initial(x.name))+'</div><span>'+eh(x.name)+'</span><button class="sbtn inv" data-a="inv" data-u="'+x.uid+'">Inviter</button><button class="sbtn del" data-a="del" data-u="'+x.uid+'" title="Retirer">✕</button></div>'}).join(""):'<div class="soc-empty">Pas encore d’amis.<br>Ajoute-les avec leur pseudo pour les inviter en un clic.</div>')+'</div>',
   function(b){
     b.querySelector("#fadd").onsubmit=function(e){e.preventDefault();addFriend(b.querySelector("#fin").value)};
     b.onclick=function(e){var t=e.target.closest("[data-a]");if(!t)return;var a=t.dataset.a,u=t.dataset.u,fr=friends().find(function(x){return x.uid===u});
       if(a==="edit"){closeSheet();pseudoModal(false,openSocial)}
+      else if(a==="link"){var go=function(uid){var l=location.origin+location.pathname+"?ami="+encodeURIComponent(uid)+"&nom="+encodeURIComponent(ME_NAME||"");copyText(l);toast("Lien d’ami copié !",l)};
+        if(window.__uid)go(window.__uid);else myUid().then(go)}
       else if(a==="inv"&&fr)inviteModal(fr);
       else if(a==="del"&&fr){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent="Retirer ?";return}saveFriends(friends().filter(function(x){return x.uid!==u}));openSocial()}};
   });
+  soc().then(function(){var e=$("#fnet");if(e){e.textContent="🟢 Connecté au serveur";e.className="ok"}},function(){var e=$("#fnet");if(e){e.textContent="🔴 Pas de connexion au serveur : vérifie ta connexion internet";e.className="ko"}});
   // met à jour les pseudos des amis qui en ont changé
   f.forEach(function(x){getDoc("social/users/"+x.uid).then(function(d){if(d&&d.name&&d.name!==x.name){var all=friends();all.forEach(function(y){if(y.uid===x.uid)y.name=d.name});saveFriends(all);if(sheet.className==="on"&&$("#st").textContent==="Social")openSocial()}}).catch(function(){})});
 }
@@ -631,8 +637,8 @@ function addFriend(raw){
   if(ME_NAME&&nkey(n)===nkey(ME_NAME))return fmsg("C’est ton propre pseudo !",false);
   fmsg("Recherche de « "+n+" »…");
   Promise.all([myUid(),getDoc("social/names/"+nkey(n))]).then(function(r){var uid=r[0],d=r[1];
-    if(!d||!d.uid)return fmsg("Aucun joueur ne s’appelle « "+n+" ».",false);
-    if(d.uid===uid)return fmsg("C’est ton propre pseudo !",false);
+    if(!d||!d.uid)return fmsg("Aucun joueur ne s’appelle « "+n+" ». Vérifie l’orthographe, et que ton ami a bien ouvert le site et choisi ce pseudo. Sinon, envoie-lui ton lien d’ami ci-dessous.",false);
+    if(d.uid===uid)return fmsg("Ce pseudo appartient à cet appareil. Pour tester avec 2 comptes, il faut 2 téléphones ou 2 navigateurs différents.",false);
     var f=friends();if(f.some(function(x){return x.uid===d.uid}))return fmsg(d.name+" est déjà dans tes amis.",false);
     f.push({uid:d.uid,name:d.name});saveFriends(f);
     setDoc("social/inbox/"+d.uid,{type:"friend",from:ME_NAME,fromUid:uid,t:Date.now()}).catch(function(){});
@@ -673,13 +679,27 @@ function listenInbox(){myUid().then(function(uid){return soc().then(function(db)
     function(m){m.querySelector("#fn").onclick=closeModal;var y=m.querySelector("#fy");if(y)y.onclick=function(){var f=friends();if(!f.some(function(x){return x.uid===d.fromUid}))f.push({uid:d.fromUid,name:d.from});saveFriends(f);closeModal();toast(d.from+" a été ajouté à tes amis !")}},true)}
 })})}).catch(function(){})}
 /* lien d'invitation ouvert */
+function handleFriendLink(q){
+  var fu=q.get("ami"),fn=cleanName(q.get("nom"));if(!fu||!/^[a-z0-9]{6,40}$/i.test(fu))return false;
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  myUid().then(function(uid){
+    if(fu===uid)return toast("C’est ton propre lien d’ami !","Envoie-le à un ami pour qu’il t’ajoute.");
+    var f=friends();if(f.some(function(x){return x.uid===fu}))return toast((fn||"Ce joueur")+" est déjà dans tes amis.");
+    f.push({uid:fu,name:fn||"Ami"});saveFriends(f);
+    setDoc("social/inbox/"+fu,{type:"friend",from:ME_NAME,fromUid:uid,t:Date.now()}).catch(function(){});
+    modal('<div class="big">👥</div><h3>'+eh(fn||"Ton ami")+' est dans tes amis !</h3><p>Tu peux maintenant l’inviter depuis l’onglet Social.</p><button class="pbtn" id="fok">Super</button>',function(m){m.querySelector("#fok").onclick=closeModal},true);
+  });
+  return true;
+}
 function handleLink(){
   var q=new URLSearchParams(location.search),jeu=q.get("jeu"),code=(q.get("salon")||"").toUpperCase();
+  if(handleFriendLink(q))return;
   if(!jeu||!/^[A-Z]{4}$/.test(code))return;
   try{history.replaceState(null,"",location.pathname)}catch(e){}
   askJoin(cleanName(q.get("de")),jeu,code);
 }
-function afterName(){updateHeader();registerMe();listenInbox();handleLink()}
+function afterName(){updateHeader();registerMe();setInterval(registerMe,180000);listenInbox();handleLink()}
+myUid().then(function(u){window.__uid=u}).catch(function(){});
 updateHeader();
 if(!ME_NAME)pseudoModal(true,afterName);else afterName();
 </script>
