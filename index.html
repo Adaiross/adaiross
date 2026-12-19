@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Adaiross’ Games</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="La station de jeux d’Adaiross : blackjack, morpion, échecs, undercover, 8 américain, quiz…">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+/* Envoie chaque visiteur vers la version de son appareil, quelle que soit la page ouverte.
+   Un choix fait dans les Réglages (clé « adg_ver ») passe avant la détection. */
+(function(){
+  var PAGES={iphone:"iphone.html",ipad:"ipad.html",mac:"mac.html",console:"console.html"};
+  function detect(){
+    var u=navigator.userAgent,touch=navigator.maxTouchPoints||0,m=function(q){try{return matchMedia(q).matches}catch(e){return false}};
+    var petit=Math.min(screen.width,screen.height)<600;
+    if(/iPhone|iPod|Windows Phone/.test(u))return "iphone";
+    if(/iPad/.test(u))return "ipad";
+    if(/Macintosh/.test(u))return touch>1?(petit?"iphone":"ipad"):"mac"; // un iPad se présente comme un Mac, mais avec un écran tactile
+    if(/Android/.test(u))return petit&&(/Mobile/.test(u)||m("(pointer:coarse)"))?"iphone":/TV|CrKey/.test(u)?"mac":"ipad";
+    if(/CrOS|Windows|Linux|X11/.test(u)&&touch&&m("(pointer:coarse)")&&!m("(any-pointer:fine)"))return petit?"iphone":"ipad"; // tablette, ou téléphone en « version pour ordinateur »
+    return /Mobi/.test(u)?"iphone":/Tablet/.test(u)&&touch?"ipad":"mac";
+  }
+  var v=null;try{v=localStorage.getItem("adg_ver")}catch(e){}
+  if(!PAGES[v])v=detect();
+  var p=location.pathname,me=(p.match(/\/(iphone|ipad|mac|console)(\.html)?$/)||[])[1],q=(location.search.match(/[?&]v=(\w+)/)||[])[1];
+  if(PAGES[q])v=q; // secours si le navigateur refuse d'enregistrer le choix
+  // seulement sur le vrai site (ni aperçu, ni fichier ouvert depuis l'appareil)
+  if(/^http/.test(location.protocol)&&!/claude|usercontent/.test(location.hostname)&&(me?me!==v:/(\/|\/index\.html)$/.test(p)))location.replace(PAGES[v]+location.search+location.hash);
+})();
+</script>
+<style>
+html{height:100%;background:#0b3d91;color:#fff;font:17px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+body{min-height:100%;margin:0;display:grid;place-content:center;text-align:center;padding:24px;box-sizing:border-box;animation:a .3s 1.5s both}@keyframes a{from{opacity:0}}
+a{display:block;color:#fff;background:rgba(255,255,255,.18);border-radius:26px;padding:14px 30px;margin:8px 0;text-decoration:none;font-weight:600}h1{font-size:28px;margin:0 0 8px}p{margin:0 0 14px}
+</style>
+</head>
+<body>
+<h1>Adaiross’ Games</h1><p>Choisis ta version :</p>
+<a href="iphone.html?v=iphone">iPhone</a><a href="ipad.html?v=ipad">iPad</a><a href="mac.html?v=mac">Mac</a><a href="console.html?v=console">Console</a>
+</body>
+</html>
