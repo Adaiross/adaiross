@@ -31,44 +31,53 @@
 /* ==== Multijoueur hors de Claude : remplace le runtime « claude » par un serveur MQTT public gratuit ==== */
 (function(){
   // sur claude.ai (runtime avec use()), on garde le runtime d'origine ; ailleurs (GitHub, aperçu), on crée le nôtre sous le nom ADGNET
-  if(window.claude&&typeof window.claude.use==='function'){window.ADGNET=window.claude;return}
+  if(window.claude&&typeof window.claude.use==='function'){window.ADGNET=window.claude;window.ADGAPERCU=true;return}
   var NS='adaiross-games/v1/';
   var BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-  var LIB='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
-  var client=null,ready=null,cache={},subs={},subId=0;
+  var LIBS=['https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'];
+  /* On utilise les deux serveurs en même temps : deux joueurs se trouvent toujours, même si l'un des serveurs est en panne ou bloqué chez l'un d'eux. */
+  var links=[],ready=null,born=0,cache={},meta={},seen={},subs={},subId=0;
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
-  function loadLib(){return new Promise(function(ok,ko){
+  function loadLib(i){return new Promise(function(ok,ko){
     if(window.mqtt)return ok();
-    var s=document.createElement('script');s.src=LIB;s.onload=function(){ok()};
-    s.onerror=function(){ko(new Error('bibliothèque réseau non chargée (connexion internet ?)'))};
+    var s=document.createElement('script');s.src=LIBS[i||0];s.onload=function(){ok()};
+    s.onerror=function(){if((i||0)+1<LIBS.length)loadLib((i||0)+1).then(ok,ko);else ko(new Error('bibliothèque réseau non chargée (connexion internet ?)'))};
     document.head.appendChild(s)})}
-  function tryBroker(i){return new Promise(function(ok,ko){
+  function up(l){return l.c.connected}
+  function open(url){
     var M=window.mqtt,cn=M.connect||(M.default&&M.default.connect);
-    var c=cn(BROKERS[i],{clientId:'adg_'+Math.random().toString(16).slice(2,12),clean:true,keepalive:30,reconnectPeriod:2000,connectTimeout:7000});
-    var done=false;
-    c.on('connect',function(){if(!done){done=true;ok(c)}});
-    setTimeout(function(){if(!done){done=true;try{c.end(true)}catch(e){}ko(new Error('serveur injoignable'))}},8000);
-  })}
+    var l={last:{},wait:{}},c=l.c=cn(url,{clientId:'adg_'+Math.random().toString(16).slice(2,12),clean:true,keepalive:30,reconnectPeriod:1500,connectTimeout:8000,resubscribe:false});
+    c.on('message',function(t,p,pk){onMsg(l,t,p&&p.length?new TextDecoder().decode(p):'',!!(pk&&pk.retain))});
+    c.on('error',function(){});
+    c.on('connect',function(){ // (re)connexion : on se réabonne et on envoie ce que ce serveur a manqué
+      Object.keys(subs).forEach(function(k){subscribe(l,subs[k])});
+      var w=l.wait;l.wait={};
+      Object.keys(w).forEach(function(t){if(Date.now()-w[t].at<600000)send(l,t,w[t].pl,w[t].ok,true)});
+      if(l.up)l.up()});
+    links.push(l);return l;
+  }
   function connect(){
     if(ready)return ready;
-    ready=loadLib().then(function(){
-      return tryBroker(0).catch(function(){return tryBroker(1)});
-    }).then(function(c){
-      client=c;
-      c.on('message',onMsg);
-      c.on('connect',function(){ // reconnexion : on se réabonne
-        Object.keys(subs).forEach(function(k){c.subscribe(subs[k].topic,{qos:1})});
-      });
-      return c;
-    }).catch(function(e){ready=null;throw e});
+    ready=loadLib().then(function(){return new Promise(function(ok,ko){
+      if(!links.length){born=Date.now();BROKERS.forEach(open)}
+      if(links.some(up))return ok(links);
+      links.forEach(function(l){l.up=function(){ok(links)}});
+      setTimeout(function(){ko(new Error('serveurs injoignables'))},12000);
+    })}).catch(function(e){ready=null;throw e});
     return ready;
   }
+  // retour sur la page après une pause (iPhone verrouillé, autre appli…) : la connexion est souvent morte, on la refait tout de suite
+  var hid=0;
+  function revive(){links.forEach(function(l){try{if(up(l))l.c.stream.destroy();else l.c.reconnect()}catch(e){}})}
+  document.addEventListener('visibilitychange',function(){if(document.hidden)hid=Date.now();else{if(hid&&Date.now()-hid>15000)revive();hid=0}});
+  addEventListener('online',revive);
   function match(filter,topic){
     if(filter===topic)return true;
     if(filter.slice(-2)!=='/+')return false;
     var base=filter.slice(0,-1);
     return topic.indexOf(base)===0&&topic.slice(base.length).indexOf('/')===-1&&topic.length>base.length;
   }
+  function covered(t){return Object.keys(subs).some(function(k){return match(subs[k].topic,t)})}
   function docSnap(id,raw){
     var d=null;if(raw){try{d=JSON.parse(raw)}catch(e){}}
     return{id:id,exists:d!==null,data:function(){return d===null?undefined:JSON.parse(raw)}};
@@ -86,31 +95,53 @@
     raw=raw||'';
     if((cache[topic]||'')===raw)return; // écho de notre propre écriture : déjà appliqué
     if(raw)cache[topic]=raw;else delete cache[topic];
-    Object.keys(subs).forEach(function(k){var s=subs[k];if(match(s.topic,topic)&&(s.ready||(s.once&&raw)))fire(s)});
+    Object.keys(subs).forEach(function(k){var s=subs[k];if(!s||!match(s.topic,topic))return;
+      if(s.ready)fire(s);else if(s.once&&raw&&!s.soon){s.soon=true;setTimeout(function(){go(k)},350)}});
   }
-  function onMsg(topic,payload){store(topic,payload?new TextDecoder().decode(payload):'')}
-  function write(topic,raw){
+  function go(k){var s=subs[k];if(s&&!s.ready){s.ready=true;fire(s)}}
+  /* Chaque écriture porte une marque [heure, numéro] : le double reçu par l'autre serveur est ignoré, et une vieille valeur gardée par un serveur n'écrase pas une plus récente. */
+  function mark(topic,id){var a=seen[topic]||(seen[topic]=[]);if(a.indexOf(id)>=0)return false;a.push(id);if(a.length>60)a.shift();return true}
+  function pack(o,m){var c={};for(var k in o)c[k]=o[k];c['~m']=m;return JSON.stringify(c)}
+  function onMsg(l,topic,txt,old){
+    if(!covered(topic))return;
+    if(!txt){ // suppression : ne concerne que la valeur que ce serveur connaissait
+      var cur=meta[topic];if(cur&&cur.id&&l.last[topic]!==cur.id)return;
+      delete l.last[topic];delete meta[topic];return store(topic,'')}
+    var raw=txt,m=null,late=false;
+    try{var o=JSON.parse(txt);if(o&&o['~m']){m=o['~m'];late=!!o['~r'];delete o['~m'];delete o['~r'];raw=JSON.stringify(o)}}catch(e){}
+    l.last[topic]=m?m[1]:null;
+    if(m&&!mark(topic,m[1]))return;
+    var c=meta[topic];
+    if((old||late)&&c&&cache[topic]&&(m?m[0]:0)<c.t)return;
+    meta[topic]={t:m?m[0]:0,id:m?m[1]:null};store(topic,raw);
+  }
+  function send(l,topic,pl,ok,late){
+    if(!up(l)){var w=l.wait[topic];l.wait[topic]={pl:pl,at:Date.now(),ok:function(){if(w)w.ok();ok()}};return}
+    if(late&&pl)pl=pl.slice(0,-1)+',"~r":1}';
+    l.c.publish(topic,pl,{qos:1,retain:true},function(e){if(!e)ok()});
+  }
+  function write(topic,o){
+    var pl='',raw='';
+    if(o){var t=Math.max(Date.now(),((meta[topic]||{}).t||0)+1),id=Math.random().toString(36).slice(2,10);
+      raw=JSON.stringify(o);pl=pack(o,[t,id]);mark(topic,id);meta[topic]={t:t,id:id}}
+    else delete meta[topic];
     store(topic,raw); // mise à jour locale immédiate (comme Firestore)
-    return connect().then(function(c){return new Promise(function(ok,ko){
-      c.publish(topic,raw,{qos:1,retain:true},function(e){e?ko(e):ok()});
-    })});
+    return connect().then(function(){return new Promise(function(ok){links.forEach(function(l){send(l,topic,pl,ok)})})});
   }
+  function subscribe(l,s){l.c.subscribe(s.topic,{qos:1},function(e){if(!e&&s.ack)s.ack()})}
   function listen(kind,topic,cb,err,opt){
     opt=opt||{};
+    // personne n'écoutait ce sujet : ce qu'on en savait peut être périmé, la réponse du serveur aura priorité
+    Object.keys(cache).concat(Object.keys(seen)).forEach(function(t){if(match(topic,t)&&!covered(t)){delete seen[t];if(meta[t])meta[t].t=0}});
     var k=++subId,s={kind:kind,topic:topic,cb:cb,ready:false,once:!!opt.once};subs[k]=s;
-    connect().then(function(c){
-      c.subscribe(topic,{qos:1},function(e){
-        if(e){if(err)err(e);return}
-        setTimeout(function(){if(subs[k]){s.ready=true;fire(s)}},opt.wait||500); // laisse arriver les données déjà stockées
-      });
-    }).catch(function(e){if(err)err(e)});
+    s.ack=function(){s.ack=null;setTimeout(function(){ // laisse arriver les données déjà stockées
+      if(s.once&&!cache[topic]&&!links.every(up)&&Date.now()-born<8000)return setTimeout(function(){go(k)},2500); // l'autre serveur arrive
+      go(k)},opt.wait||700)};
+    connect().then(function(){links.forEach(function(l){if(up(l)&&subs[k])subscribe(l,s)})}).catch(function(e){if(err)err(e)});
     return function(){
       delete subs[k];
-      var still=Object.keys(subs).some(function(j){return subs[j].topic===topic});
-      if(!still){
-        Object.keys(cache).forEach(function(t){if(match(topic,t))delete cache[t]});
-        if(client)try{client.unsubscribe(topic)}catch(e){}
-      }
+      Object.keys(cache).concat(Object.keys(seen)).forEach(function(t){if(match(topic,t)&&!covered(t)){delete cache[t];delete seen[t];delete meta[t];links.forEach(function(l){delete l.last[t]})}});
+      if(!Object.keys(subs).some(function(j){return subs[j].topic===topic}))links.forEach(function(l){if(up(l))try{l.c.unsubscribe(topic)}catch(e){}});
     };
   }
   function clean(p){return String(p).replace(/^\/+|\/+$/g,'').replace(/[#+]/g,'_')}
@@ -118,9 +149,9 @@
     var t=NS+clean(path);
     return{
       id:t.split('/').pop(),
-      set:function(o){return write(t,JSON.stringify(o))},
-      update:function(o){var cur={};try{cur=JSON.parse(cache[t]||'{}')}catch(e){}for(var k in o)cur[k]=o[k];return write(t,JSON.stringify(cur))},
-      delete:function(){return write(t,'')},
+      set:function(o){return write(t,o)},
+      update:function(o){var cur={};try{cur=JSON.parse(cache[t]||'{}')}catch(e){}for(var k in o)cur[k]=o[k];return write(t,cur)},
+      delete:function(){return write(t,null)},
       get:function(){return new Promise(function(ok,ko){var done=false,u=listen('doc',t,function(s){if(done)return;done=true;setTimeout(function(){u()},0);ok(s)},ko,{once:true,wait:2500})})},
       onSnapshot:function(cb,err){return listen('doc',t,cb,err)}
     };
@@ -634,9 +665,18 @@ function claimName(n){
       return "ok"})
   })}).catch(function(){return "offline"});
 }
+/* quand un joueur nous cherche, on se réinscrit aussitôt : un ami qui a le site ouvert est toujours trouvé */
+var askOff=null,askKey=null;
+function answerAsk(){var k=ME_NAME&&nkey(ME_NAME);if(!k||askKey===k)return;askKey=k;if(askOff)askOff();askOff=null;
+  soc().then(function(db){if(askKey===k)askOff=db.doc("social/demande/"+k).onSnapshot(function(s){if(s.exists&&ME_NAME&&nkey(ME_NAME)===k)myUid().then(function(uid){setDoc("social/names/"+k,{uid:uid,name:ME_NAME}).catch(function(){})})})}).catch(function(){askKey=null})}
+function findName(k){var p="social/names/"+k;return getDoc(p).then(function(d){if(d&&d.uid)return d;
+  return soc().then(function(db){return new Promise(function(ok){var off,t=setTimeout(function(){fin(null)},5000);
+    function fin(v){clearTimeout(t);ok(v);setTimeout(function(){if(off)off()},0)}
+    off=db.doc(p).onSnapshot(function(s){var v=s.exists&&s.data();if(v&&v.uid)fin(v)});
+    setDoc("social/demande/"+k,{t:Date.now()}).catch(function(){})})})})}
 function registerMe(){if(!ME_NAME)return;myUid().then(function(uid){getDoc("social/names/"+nkey(ME_NAME)).then(function(d){
   if(d&&d.uid&&d.uid!==uid){toast("Ton pseudo « "+ME_NAME+" » est déjà pris","Choisis-en un autre pour que tes amis te trouvent.");return pseudoModal(false)}
-  if(!d||d.name!==ME_NAME)setDoc("social/names/"+nkey(ME_NAME),{uid:uid,name:ME_NAME}).catch(function(){});
+  setDoc("social/names/"+nkey(ME_NAME),{uid:uid,name:ME_NAME}).catch(function(){});answerAsk();
   setDoc("social/users/"+uid,{name:ME_NAME,t:Date.now()}).catch(function(){})}).catch(function(){})})}
 $(".user").onclick=function(){pseudoModal(false)};
 /* amis */
@@ -657,7 +697,7 @@ function openSocial(){
       else if(a==="inv"&&fr)inviteModal(fr);
       else if(a==="del"&&fr){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent="Retirer ?";return}saveFriends(friends().filter(function(x){return x.uid!==u}));openSocial()}};
   });
-  soc().then(function(){var e=$("#fnet");if(e){e.textContent="🟢 Connecté au serveur";e.className="ok"}},function(){var e=$("#fnet");if(e){e.textContent="🔴 Pas de connexion au serveur : vérifie ta connexion internet";e.className="ko"}});
+  soc().then(function(){var e=$("#fnet");if(e){e.textContent="🟢 Connecté au serveur";e.className="ok"}},function(){var e=$("#fnet");if(e){e.textContent=window.ADGAPERCU?"Aperçu dans Claude : le Social marche sur le vrai site":"🔴 Pas de connexion au serveur : vérifie ta connexion internet";e.className="ko"}});
   // met à jour les pseudos des amis qui en ont changé
   f.forEach(function(x){getDoc("social/users/"+x.uid).then(function(d){if(d&&d.name&&d.name!==x.name){var all=friends();all.forEach(function(y){if(y.uid===x.uid)y.name=d.name});saveFriends(all);if(sheet.className==="on"&&$("#st").textContent==="Social")openSocial()}}).catch(function(){})});
 }
@@ -665,15 +705,16 @@ function fmsg(t,ok){var m=$("#fmsg");if(m){m.textContent=t;m.className="soc-msg 
 function addFriend(raw){
   var n=cleanName(raw);if(!n)return fmsg("Tape le pseudo de ton ami.",false);
   if(ME_NAME&&nkey(n)===nkey(ME_NAME))return fmsg("C’est ton propre pseudo !",false);
+  if(window.ADGAPERCU)return fmsg("Ceci est un aperçu dans Claude : ajoute tes amis sur le vrai site.",false);
   fmsg("Recherche de « "+n+" »…");
-  Promise.all([myUid(),getDoc("social/names/"+nkey(n))]).then(function(r){var uid=r[0],d=r[1];
-    if(!d||!d.uid)return fmsg("Aucun joueur ne s’appelle « "+n+" ». Vérifie l’orthographe, et que ton ami a bien ouvert le site et choisi ce pseudo. Sinon, envoie-lui ton lien d’ami ci-dessous.",false);
+  Promise.all([myUid(),findName(nkey(n)).catch(function(){SOCP=null;fmsg("Connexion lente, nouvel essai…");return findName(nkey(n))})]).then(function(r){var uid=r[0],d=r[1];
+    if(!d||!d.uid)return fmsg("« "+n+" » est introuvable pour l’instant. Demande à ton ami d’ouvrir le site (il doit avoir choisi ce pseudo), puis réessaie. Sinon, envoie-lui ton lien d’ami ci-dessous : ça marche à tous les coups.",false);
     if(d.uid===uid)return fmsg("Ce pseudo appartient à cet appareil. Pour tester avec 2 comptes, il faut 2 téléphones ou 2 navigateurs différents.",false);
     var f=friends();if(f.some(function(x){return x.uid===d.uid}))return fmsg(d.name+" est déjà dans tes amis.",false);
     f.push({uid:d.uid,name:d.name});saveFriends(f);
     setDoc("social/inbox/"+d.uid,{type:"friend",from:ME_NAME,fromUid:uid,t:Date.now()}).catch(function(){});
     openSocial();fmsg(d.name+" a été ajouté à tes amis !",true);
-  }).catch(function(){fmsg("Impossible de chercher : vérifie ta connexion internet.",false)});
+  }).catch(function(){fmsg("Le serveur ne répond pas. Vérifie ta connexion internet, puis réessaie.",false)});
 }
 /* invitation */
 function inviteModal(fr){
