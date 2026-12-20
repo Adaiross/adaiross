@@ -1,4 +1,4 @@
-const CACHE = "adaiross-games-v21";
+const CACHE = "adaiross-games-v22";
 const PETITS = ["./", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   // on garde aussi la version ouverte pendant l'installation, pour qu'elle marche hors ligne dès la première visite
