@@ -29,7 +29,7 @@
 (function(){try{if(localStorage.getItem("adg_dbdle"))return;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('"DBZdle"')>=0)localStorage.setItem(k,v.split('"DBZdle"').join('"DBdle"'))}localStorage.setItem("adg_dbdle","1")}catch(e){}})();
 
 /* nouvelle version du site en ligne ? on propose de recharger (un onglet resté ouvert garderait l'ancienne version des jeux) */
-(function(){var V="adaiross-games-v32";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
+(function(){var V="adaiross-games-v34";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
 function check(){if(shown||document.hidden||Date.now()-last<60000)return;last=Date.now();
   fetch("sw.js",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/adaiross-games-v\d+/);if(!m||m[0]===V||shown)return;shown=true;
     var b=document.createElement("div");b.setAttribute("role","status");b.style.cssText="position:fixed;z-index:2147483000;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(20,22,30,.92);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 20px)";
@@ -240,6 +240,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-off
 @media(display-mode:standalone){#sb1 .sys{display:none!important}#phone{--st:calc(10px + var(--sat))}#phone.inapp{--st:calc(42px + var(--sat))}}
 
 /* ---------- pages d'icônes ---------- */
+.pga{position:absolute;top:46%;z-index:6;width:26px;height:58px;margin-top:-29px;display:grid;place-items:center;border:0;padding:0;background:none;color:#fff;opacity:.42;cursor:pointer;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));transition:opacity .3s;-webkit-tap-highlight-color:transparent}
+.pga svg{width:12px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pga:hover,.pga:focus-visible{opacity:.8}.pga[hidden]{display:none}
+#pgL{left:0}#pgR{right:0}
+#phone.edit .pga{opacity:0;pointer-events:none}
 #pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #pages::-webkit-scrollbar{display:none}#pages.drag{scroll-snap-type:none;cursor:grabbing}
 .page{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;scrollbar-width:none;padding:6px 5.6cqw 8px;--ic:clamp(48px,min(15.6cqw,8.3cqh),74px)}
@@ -439,6 +444,7 @@ button.gl:active,a.gl:active{--gw:.6;transform:scale(1.045)}
       </section>
       <section class="page" aria-label="Bibliothèque de jeux"><button class="lsearch gl">Bibliothèque de jeux</button><div class="lib" id="lib"></div></section>
     </div>
+    <button class="pga" id="pgL" aria-label="Page précédente" hidden><svg viewBox="0 0 12 22"><path d="M10 2 2 11l8 9"/></svg></button><button class="pga" id="pgR" aria-label="Autres jeux sur la page suivante" hidden><svg viewBox="0 0 12 22"><path d="m2 2 8 9-8 9"/></svg></button>
     <button id="pill" class="gl" aria-label="Rechercher un jeu"><span><svg viewBox="0 0 12 12"><circle cx="5" cy="5" r="3.700"/><path d="m8 8 3 3"/></svg>Rechercher</span><i id="dots"><b class="on"></b><b></b></i></button>
     <div id="dock" class="gl"></div>
   </div>
@@ -530,7 +536,7 @@ function ext(el,g,online,aj){
   var ent=(g.n==="8 Américain"||g.n==="Morpion"||g.n==="Échecs"||g.n==="Enchères Z"||g.n==="Devine l'œuvre"||g.n==="3 secondes !"||g.n==="Petit bac"||g.n==="Missions secrètes");
   if(html&&(online||ent))html=html.replace("<head>","<head><script>"+SHIM+(ent?";window.ENTRY='"+(online?"online":"solo")+"';":"")+"<\/script>");
   if(html&&online&&aj&&AJR[g.n]){var k=html.lastIndexOf("</body>");var sc="<script>(function(){var A="+JSON.stringify(aj).replace(/</g,"\\u003c")+";"+AJ_COMMON+"function go(){try{"+AJR[g.n]+"}catch(e){console.error(e)}}if(document.readyState==='complete')setTimeout(go,250);else addEventListener('load',function(){setTimeout(go,250)})})()<\/script>";html=k>=0?html.slice(0,k)+sc+html.slice(k):html+sc}
-  if(html){el.innerHTML='<iframe class="fr" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>';el.firstChild.srcdoc=html;
+  if(html){el.innerHTML='<iframe class="fr" sandbox="allow-scripts allow-same-origin allow-modals allow-forms"></iframe>';el.firstChild.srcdoc=html;
   }
 }
 var RULES={
@@ -581,7 +587,10 @@ function capOf(g){var pg=g.parentNode,cs=getComputedStyle(g),ps=getComputedStyle
   a=g.querySelector(".app")||grid.querySelector(".app"),h=a?a.offsetHeight:90,top=g.getBoundingClientRect().top-pg.getBoundingClientRect().top+pg.scrollTop-parseFloat(ps.paddingTop),
   inner=pg.clientHeight-parseFloat(ps.paddingTop)-parseFloat(ps.paddingBottom)-top;
   return cols*Math.max(1,Math.floor((inner+gap+1)/(h+gap)))}
-function dots(){var n=pages.children.length,p=Math.round(pages.scrollLeft/(pages.clientWidth||1));$("#dots").innerHTML=Array(n+1).join("<b></b>");[].forEach.call($("#dots").children,function(b,i){b.classList.toggle("on",i===p)})}
+function arrows(){var p=Math.round(pages.scrollLeft/(pages.clientWidth||1)),k=hgs().length;$("#pgL").hidden=!(p>0&&p<k);$("#pgR").hidden=!(p<k-1)}
+["L","R"].forEach(function(d){$("#pg"+d).addEventListener("click",function(e){e.stopPropagation();pages.scrollTo({left:pages.scrollLeft+(d==="R"?1:-1)*pages.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})})});
+pages.addEventListener("scroll",function(){arrows()},{passive:true});
+function dots(){arrows();var n=pages.children.length,p=Math.round(pages.scrollLeft/(pages.clientWidth||1));$("#dots").innerHTML=Array(n+1).join("<b></b>");[].forEach.call($("#dots").children,function(b,i){b.classList.toggle("on",i===p)})}
 function flow(keep){
   if(!pages.clientHeight||press&&press.on&&!keep)return;
   var gs=hgs();
