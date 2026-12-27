@@ -34,7 +34,7 @@
 (function(){try{if(localStorage.getItem("adg_dbdle"))return;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('"DBZdle"')>=0)localStorage.setItem(k,v.split('"DBZdle"').join('"DBdle"'))}localStorage.setItem("adg_dbdle","1")}catch(e){}})();
 
 /* nouvelle version du site en ligne ? on propose de recharger (un onglet resté ouvert garderait l'ancienne version des jeux) */
-(function(){var V="adaiross-games-v41";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
+(function(){var V="adaiross-games-v42";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
 function check(){if(shown||document.hidden||Date.now()-last<60000)return;last=Date.now();
   fetch("sw.js",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/adaiross-games-v\d+/);if(!m||m[0]===V||shown)return;shown=true;
     var b=document.createElement("div");b.setAttribute("role","status");b.style.cssText="position:fixed;z-index:2147483000;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(20,22,30,.92);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 20px)";
@@ -490,6 +490,7 @@ var SHIM="(function(){var P=parent;function pj(o){return P.JSON.parse(JSON.strin
 function ext(el,g,online,aj){
   var key=online?g.n+" (en ligne)":g.n;
   var html=H[key]||(online?H[g.n]:null);
+  window.ADGCUR=g.n;setTimeout(function(){ADM.beat()},1500);
   var ent=(g.n==="8 Américain"||g.n==="Morpion"||g.n==="Échecs"||g.n==="Enchères Z"||g.n==="Devine l'œuvre"||g.n==="3 secondes !"||g.n==="Petit bac"||g.n==="Missions secrètes"||g.n==="Liar's Bar");
   if(html&&(online||ent))html=html.replace("<head>","<head><script>"+SHIM+";window.ADGGAME="+JSON.stringify(g.n)+";"+(ent?";window.ENTRY='"+(online?"online":"solo")+"';":"")+"<\/script>");
   if(html&&online&&aj&&AJR[g.n]){var k=html.lastIndexOf("</body>");var sc="<script>(function(){var A="+JSON.stringify(aj).replace(/</g,"\\u003c")+";"+AJ_COMMON+"function go(){try{"+AJR[g.n]+"}catch(e){console.error(e)}}if(document.readyState==='complete')setTimeout(go,250);else addEventListener('load',function(){setTimeout(go,250)})})()<\/script>";html=k>=0?html.slice(0,k)+sc+html.slice(k):html+sc}
@@ -606,7 +607,7 @@ addEventListener("blur",function(){setTimeout(function(){var f=document.activeEl
 addEventListener("resize",function(){dsize();Object.keys(WINS).forEach(function(k){fitW(WINS[k])})});
 
 /* ---------- jeux ---------- */
-function openGame(i,el,mode,aj){var n=GAMES[i].n,had=WINS[n],w=win(n,880,620,"game");spotOff();if(mode)run(w,mode==="online",aj);else if(!had)intro(w);focusW(w)}
+function openGame(i,el,mode,aj){if(ADM.off(GAMES[i].n))return ADM.block();var n=GAMES[i].n,had=WINS[n],w=win(n,880,620,"game");spotOff();if(mode)run(w,mode==="online",aj);else if(!had)intro(w);focusW(w)}
 function intro(w){
   var g=GAMES[gi(w.n)];w.el.className="win game"+(act===w?" act":"");
   w.body.innerHTML='<div class="intro"><div class="hero">'+ico(g.n)+'<h1>'+eh(nm(g.n))+'</h1><button class="cta gl" data-p="solo">Jouer</button>'+(g.on?'<button class="cta on gl" data-p="online">Jouer en ligne<small>chacun sur son appareil</small></button>':'')+'</div><div class="rules gl"><b>Règles du jeu</b><ul>'+(RULES[g.n]||[]).map(function(r){return "<li>"+r+"</li>"}).join("")+'</ul></div></div>';
@@ -672,7 +673,7 @@ function opts(){document.body.classList.toggle("dark",LS.get("mac_dark",false));
 /* ---------- applis ---------- */
 var KEY={"Feedback":"Feedback","Social":"Social","Actus":"Actus","Fonds d’écran":"Fonds","Réglages":"Réglages"};
 function openSheet(t,h,bind){var n=KEY[t],w=win(n,n==="Fonds"?620:520,n==="Social"||n==="Actus"?520:600,"");w.body.innerHTML='<div class="ios"><div>'+h+'</div></div>';if(bind)bind(w.body.firstChild.firstChild);if(act!==w)focusW(w)}
-function openNews(){openSheet("Actus",'<div class="grp">'+[
+function openNews(){openSheet("Actus",'<div class="grp">'+[...ADM.news(),
 ["27 déc. 2026","Nouveau jeu : Liar’s Bar","Bluffe aux cartes, crie « Menteur ! » au bon moment… et évite le canon à crème. Contre des bots, sur le même téléphone ou en ligne."],
 ["27 déc. 2026","Tu préfères ? : nouvelle version","588 questions avec les votes de vrais joueurs : découvre combien pensent comme toi. Tes statistiques s’affichent à l’accueil."],
 ["27 déc. 2026","Nouveau jeu : Décollage !","Réponds aux questions Marvel : plus ta réponse est rare, plus Comète part loin, jusqu’au tour du monde."],
@@ -992,6 +993,42 @@ function roomInvite(game,code){
       t.disabled=true;t.textContent="Envoi…";
       myUid().then(function(uid){return setDoc("social/inbox/"+fr.uid,{type:"invite",from:ME_NAME,fromUid:uid,game:g.n,code:code,link:link,t:Date.now()})}).then(function(){t.textContent="Invité ✓"},function(){t.disabled=false;t.textContent="Réessayer"})}},true);
 }
+/* ---------- admin : réglages envoyés par la page admin (jeux masqués, annonces, bannis) et présence en ligne ---------- */
+var ADM=(function(){
+  var C={hidden:[],news:[],ban:[]},arr=function(x){return Array.isArray(x)?x:[]};
+  try{var s=JSON.parse(localStorage.getItem("adg_cfg")||"null");if(s)C={hidden:arr(s.hidden),news:arr(s.news),ban:arr(s.ban),t:s.t||0}}catch(e){}
+  var css=document.createElement("style");css.id="admHide";(document.head||document.documentElement).appendChild(css);
+  var q=function(n){return String(n).replace(/\\/g,"\\\\").replace(/"/g,'\\"')};
+  function off(n){return C.hidden.indexOf(n)>=0}
+  function apply(){
+    css.textContent=C.hidden.length?C.hidden.map(function(n){return '.app[data-n="'+q(n)+'"],.tile[aria-label="'+q(n)+'"]'}).join(",")+"{display:none!important}":"";
+    myUid().then(function(u){var b=C.ban.some(function(x){return x&&x.uid===u}),el=document.getElementById("admBan");
+      if(b&&!el){el=document.createElement("div");el.id="admBan";el.setAttribute("role","alert");
+        el.style.cssText="position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center;background:#0b0d12;color:#fff;font:600 17px/1.45 -apple-system,system-ui,sans-serif";
+        el.innerHTML='<div style="font-size:54px" aria-hidden="true">⛔</div><b style="font-size:24px">Accès bloqué</b><p style="margin:0;opacity:.8;max-width:340px">L’accès à la station a été retiré pour cet appareil.</p>';
+        document.body.appendChild(el);[].slice.call(document.querySelectorAll("iframe")).forEach(function(f){f.remove()})}
+      else if(!b&&el)el.remove()}).catch(function(){});
+    var n=C.news[0],vu=null;if(n&&n.id){try{vu=localStorage.getItem("adg_newsvu");localStorage.setItem("adg_newsvu",n.id)}catch(e){}
+      if(vu!==n.id)setTimeout(function(){try{toast("📣 "+n.title,n.text)}catch(e){}},1800)}
+  }
+  function news(){return C.news.map(function(n){return[String(n.d||""),"📣 "+String(n.title||""),String(n.text||"")]})}
+  function block(){try{toast("Jeu indisponible","Ce jeu est en pause pour le moment.")}catch(e){}}
+  /* présence : la page admin voit qui a la station ouverte, et dans quel jeu */
+  var VER=(location.pathname.split("/").pop()||"index").replace(".html","");
+  function beat(){if(document.hidden||window.ADGAPERCU)return;
+    var f=document.querySelector("iframe"),g=f&&f.isConnected?(window.ADGCUR||""):"",r=typeof ROOMW!=="undefined"&&ROOMW?ROOMW.code:"";
+    myUid().then(function(u){var nm=ME_NAME;try{nm=nm||localStorage.getItem("adg_name")}catch(e){}return setDoc("adg/presence/"+u,{n:String(nm||""),v:VER,g:g,r:r,t:Date.now()})}).catch(function(){})}
+  setTimeout(function(){apply();beat();setInterval(beat,60000);document.addEventListener("visibilitychange",beat);
+    soc().then(function(db){db.doc("adg/config").onSnapshot(function(s){if(!s.exists)return;var d=s.data()||{};
+      verif(d).then(function(o){if(!o||(o.t||0)<(C.t||0))return;C={hidden:arr(o.hidden),news:arr(o.news),ban:arr(o.ban),t:o.t||0};try{localStorage.setItem("adg_cfg",JSON.stringify(C))}catch(e){}apply()})})}).catch(function(){})},400);
+  /* seuls les réglages signés avec la clé de l’admin sont acceptés : personne d’autre ne peut masquer un jeu, publier une actu ou bannir */
+  var PUB={"kty":"EC","crv":"P-256","x":"OsU4pPz7vgD3I7sig7gwaRHyQWAGKffM6WmtArqqR8U","y":"D0vr_pl5KSP3hbMUdT7aWozUPMYnXFhvYZHFK2Qr8-M","ext":true,"key_ops":["verify"]};
+  function verif(d){if(!d||typeof d.d!=="string"||typeof d.s!=="string"||!window.crypto||!crypto.subtle)return Promise.resolve(null);
+    return crypto.subtle.importKey("jwk",PUB,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]).then(function(k){
+      var sig=Uint8Array.from(atob(d.s),function(c){return c.charCodeAt(0)});
+      return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},k,sig,new TextEncoder().encode(d.d))}).then(function(ok){return ok?JSON.parse(d.d):null}).catch(function(){return null})}
+  return{off:off,news:news,block:block,beat:beat};
+})();
 /* lien d'invitation ouvert */
 function handleFriendLink(q){
   var fu=q.get("ami"),fn=cleanName(q.get("nom"));if(!fu||!/^[a-z0-9]{6,40}$/i.test(fu))return false;
