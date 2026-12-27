@@ -34,7 +34,7 @@
 (function(){try{if(localStorage.getItem("adg_dbdle"))return;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('"DBZdle"')>=0)localStorage.setItem(k,v.split('"DBZdle"').join('"DBdle"'))}localStorage.setItem("adg_dbdle","1")}catch(e){}})();
 
 /* nouvelle version du site en ligne ? on propose de recharger (un onglet resté ouvert garderait l'ancienne version des jeux) */
-(function(){var V="adaiross-games-v43";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
+(function(){var V="adaiross-games-v44";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
 function check(){if(shown||document.hidden||Date.now()-last<60000)return;last=Date.now();
   fetch("sw.js",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/adaiross-games-v\d+/);if(!m||m[0]===V||shown)return;shown=true;
     var b=document.createElement("div");b.setAttribute("role","status");b.style.cssText="position:fixed;z-index:2147483000;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(20,22,30,.92);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 20px)";
@@ -241,6 +241,7 @@ body.dark .row em{color:#9a9aa1}.row.red{color:#d70015}body.dark .row.red{color:
 .soc-me>div:not(.av2){flex:1;min-width:0}.soc-me small{display:block;color:#6a6a70;font-size:13px}body.dark .soc-me small{color:#a0a0a7}
 .av2{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;flex:none;background:linear-gradient(#9aa4b5,#6d7789)}
 .frow span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow{flex-wrap:wrap}.frow>span:not(.fact){min-width:90px}.fst{display:block;font-weight:500;font-size:12.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fst:empty{display:none}.fst.on{opacity:.75}.fst.on:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#34c759;margin-right:5px;vertical-align:1px}.frow .fact{flex:none;display:flex;gap:6px;order:9;width:100%;padding-left:52px;overflow:visible}.fact .sbtn{flex:1}.fact:empty{display:none}
 .sbtn{border:0;border-radius:18px;min-height:36px;padding:0 14px;font-weight:600;font-size:15px;cursor:pointer;background:rgba(120,120,128,.18);flex:none}.sbtn.inv{background:var(--blue);color:#fff}.sbtn.del{background:none;color:#7c7c82;padding:0 8px}.sbtn.del.sure{color:#d70015}
 .soc-add{display:flex;gap:8px;margin:16px 0 4px}.soc-add input{flex:1;min-width:0;font-size:17px;height:44px;padding:0 16px;border-radius:22px;border:0;background:#fff;color:#111}body.dark .soc-add input{background:#1c1c1e;color:#fff}.soc-add .sbtn{min-height:44px;border-radius:22px}
 .soc-msg{min-height:20px;margin:4px 4px 10px;font-weight:600;font-size:14px}.ok{color:#1b7f3a}.ko{color:#d70015}body.dark .ok{color:#4cd964}body.dark .ko{color:#ff6961}
@@ -486,15 +487,18 @@ var AJR={
 "Petit bac":"A.host?W('#nCreate',function(){F('#nName',A.name);window.ADG_FIX=A.code;document.querySelector('#nCreate').click()}):CL('#nName','#nCode','#nJoinB')",
 "Missions secrètes":"A.host?W('#nCreate',function(){F('#nName',A.name);window.ADG_FIX=A.code;document.querySelector('#nCreate').click()}):CL('#nName','#nCode','#nJoinB')"
 };
-var SHIM="(function(){var P=parent;function pj(o){return P.JSON.parse(JSON.stringify(o))}\nfunction wd(d){return{set:function(x){return d.set(pj(x))},update:function(x){return d.update(pj(x))},delete:function(){return d.delete()},get:function(){return d.get()},onSnapshot:function(){var a=[].slice.call(arguments),f=a[0],off;a[0]=function(x){var fe=null;try{fe=window.frameElement}catch(e){}if(!fe||!fe.isConnected){if(off)try{off()}catch(e){}return}f(x)};off=d.onSnapshot.apply(d,a);return off}}}\nfunction wc(c){return{doc:function(i){return wd(c.doc(i))},onSnapshot:function(){var a=[].slice.call(arguments),f=a[0],off;a[0]=function(x){var fe=null;try{fe=window.frameElement}catch(e){}if(!fe||!fe.isConnected){if(off)try{off()}catch(e){}return}f(x)};off=c.onSnapshot.apply(c,a);return off}}}\nfunction rp(p){var m=/^lobby\\/([^\\/]+)\\/players/.exec(p);if(m&&P.ADGROOM)try{P.ADGROOM(m[1],window)}catch(e){}}\nfunction wr(r){return{doc:function(p){rp(p);return wd(r.doc(p))},collection:function(p){rp(p);return wc(r.collection(p))}}}\nvar C={use:async function(n){var r=await P.ADGNET.use(n);return(n==='db'&&r)?wr(r):r}};\ntry{Object.defineProperty(window,'claude',{get:function(){return C}})}catch(e){}})();";
+var SHIM="(function(){var P=parent;function pj(o){return P.JSON.parse(JSON.stringify(o))}\nfunction wd(d){return{set:function(x){if(window.ADGSPEC)return Promise.resolve();return d.set(pj(x))},update:function(x){if(window.ADGSPEC)return Promise.resolve();return d.update(pj(x))},delete:function(){if(window.ADGSPEC)return Promise.resolve();return d.delete()},get:function(){return d.get()},onSnapshot:function(){var a=[].slice.call(arguments),f=a[0],off;a[0]=function(x){var fe=null;try{fe=window.frameElement}catch(e){}if(!fe||!fe.isConnected){if(off)try{off()}catch(e){}return}f(x)};off=d.onSnapshot.apply(d,a);return off}}}\nfunction wc(c){return{doc:function(i){return wd(c.doc(i))},onSnapshot:function(){var a=[].slice.call(arguments),f=a[0],off;a[0]=function(x){var fe=null;try{fe=window.frameElement}catch(e){}if(!fe||!fe.isConnected){if(off)try{off()}catch(e){}return}f(x)};off=c.onSnapshot.apply(c,a);return off}}}\nfunction rp(p){var m=/^lobby\\/([^\\/]+)\\/players/.exec(p);if(m&&P.ADGROOM)try{P.ADGROOM(m[1],window)}catch(e){}}\nfunction wr(r){return{doc:function(p){rp(p);return wd(r.doc(p))},collection:function(p){rp(p);return wc(r.collection(p))}}}\nvar C={use:async function(n){var r=await P.ADGNET.use(n);return(n==='db'&&r)?wr(r):r}};\ntry{Object.defineProperty(window,'claude',{get:function(){return C}})}catch(e){}})();";
+/* spectateur : petits réglages pour les jeux qui refusent ceux qui arrivent en cours de partie */
+var SPECP={"8 Américain": [["if(G.ids.indexOf(UID)<0){G=null;app.innerHTML=", "if(G.ids.indexOf(UID)<0&&!window.ADGSPEC){G=null;app.innerHTML="], ["Math.max(0,myIdx()):G.cur,mine=G.cur===me;", "Math.max(0,myIdx()):G.cur,mine=!window.ADGSPEC&&G.cur===me;"], ["<div class=\"lbl\">Ta main${", "<div class=\"lbl\">${window.ADGSPEC?\"Main de \"+name(me):\"Ta main\"}${"], ["<div class=\"row hand\">${hand}<\/div>", "<div class=\"row hand\">${window.ADGSPEC?G.h[me].map(()=>'<div class=\"c bk\"><\/div>').join(\"\"):hand}<\/div>"], ["<\/head>", "<style>.table{pointer-events:none}<\/style><\/head>"]], "Blackjack": [["if(G.ids.indexOf(UID)<0){$('app')", "if(G.ids.indexOf(UID)<0&&!window.ADGSPEC){$('app')"], ["G.cur===i?'À toi de jouer…':'En attente'", "G.cur===i?'Joue…':'En attente'"]], "Petit bac": [["<p>Tu joueras à la prochaine partie.<\/p>", "<p>'+(window.ADGSPEC?\"Les joueurs remplissent leur grille avec la lettre <b>\"+esc(s.L)+\"<\/b>. Tu verras leurs réponses à la correction.\":\"Tu joueras à la prochaine partie.\")+'<\/p>"]], "Undercover": [["if(G.ids.indexOf(UID)<0){$('app')", "if(G.ids.indexOf(UID)<0&&!window.ADGSPEC){$('app')"], ["if(G.ph==='reveal'){", "if(G.ph==='reveal'&&window.ADGSPEC){h='<div class=\"big\">🂠<\/div><h2>Distribution des mots<\/h2><p class=\"sub\">Chaque joueur découvre son mot en secret ('+G.ready.filter(Boolean).length+'/'+G.ids.length+' prêts)…<\/p>'}else if(G.ph==='reveal'){"], ["'<p class=\"sub\">Tu es éliminé : tu regardes le vote.<\/p>'", "(window.ADGSPEC?'<p class=\"sub\">Tu regardes le vote.<\/p>':'<p class=\"sub\">Tu es éliminé : tu regardes le vote.<\/p>')"]]};
 function ext(el,g,online,aj){
   var key=online?g.n+" (en ligne)":g.n;
   var html=H[key]||(online?H[g.n]:null);
   window.ADGCUR=g.n;setTimeout(function(){ADM.beat()},1500);
   var ent=(g.n==="8 Américain"||g.n==="Morpion"||g.n==="Échecs"||g.n==="Enchères Z"||g.n==="Devine l'œuvre"||g.n==="3 secondes !"||g.n==="Petit bac"||g.n==="Missions secrètes"||g.n==="Liar's Bar");
-  if(html&&(online||ent))html=html.replace("<head>","<head><script>"+SHIM+";window.ADGGAME="+JSON.stringify(g.n)+";"+(ent?";window.ENTRY='"+(online?"online":"solo")+"';":"")+"<\/script>");
+  if(html&&(online||ent))html=html.replace("<head>","<head><script>"+(aj&&aj.spec?"window.ADGSPEC=1;":"")+SHIM+";window.ADGGAME="+JSON.stringify(g.n)+";"+(ent?";window.ENTRY='"+(online?"online":"solo")+"';":"")+"<\/script>");
+  if(html&&aj&&aj.spec&&SPECP[g.n])SPECP[g.n].forEach(function(p){html=html.split(p[0]).join(p[1])});
   if(html&&online&&aj&&AJR[g.n]){var k=html.lastIndexOf("</body>");var sc="<script>(function(){var A="+JSON.stringify(aj).replace(/</g,"\\u003c")+";"+AJ_COMMON+"function go(){try{"+AJR[g.n]+"}catch(e){console.error(e)}}if(document.readyState==='complete')setTimeout(go,250);else addEventListener('load',function(){setTimeout(go,250)})})()<\/script>";html=k>=0?html.slice(0,k)+sc+html.slice(k):html+sc}
-  if(html){el.innerHTML='<iframe class="fr" sandbox="allow-scripts allow-same-origin allow-modals allow-forms"></iframe>';el.firstChild.srcdoc=html;
+  if(html){el.innerHTML=(aj&&aj.spec?'<div class="specb" role="status" style="flex:none;text-align:center;padding:7px 12px;font:600 13px/1.3 -apple-system,system-ui,sans-serif;background:#1f6feb;color:#fff">👀 Mode spectateur : tu regardes la partie sans jouer</div>':'')+'<iframe class="fr" sandbox="allow-scripts allow-same-origin allow-modals allow-forms"></iframe>';el.lastChild.srcdoc=html;
   }
 }
 var RULES={
@@ -674,7 +678,7 @@ function opts(){document.body.classList.toggle("dark",LS.get("mac_dark",false));
 var KEY={"Feedback":"Feedback","Social":"Social","Actus":"Actus","Fonds d’écran":"Fonds","Réglages":"Réglages"};
 function openSheet(t,h,bind){var n=KEY[t],w=win(n,n==="Fonds"?620:520,n==="Social"||n==="Actus"?520:600,"");w.body.innerHTML='<div class="ios"><div>'+h+'</div></div>';if(bind)bind(w.body.firstChild.firstChild);if(act!==w)focusW(w)}
 function openNews(){openSheet("Actus",'<div class="grp">'+[...ADM.news(),
-["27 déc. 2026","Nouveau jeu : Liar’s Bar","Bluffe aux cartes, crie « Menteur ! » au bon moment… et évite le canon à crème. Contre des bots, sur le même téléphone ou en ligne."],
+["27 déc. 2026","Mode spectateur","Dans Social, vois où en sont tes amis et touche « Regarder » pour suivre leur partie en direct, même si elle a déjà commencé. Une invitation propose aussi de juste regarder."],["27 déc. 2026","Nouveau jeu : Liar’s Bar","Bluffe aux cartes, crie « Menteur ! » au bon moment… et évite le canon à crème. Contre des bots, sur le même téléphone ou en ligne."],
 ["27 déc. 2026","Tu préfères ? : nouvelle version","588 questions avec les votes de vrais joueurs : découvre combien pensent comme toi. Tes statistiques s’affichent à l’accueil."],
 ["27 déc. 2026","Nouveau jeu : Décollage !","Réponds aux questions Marvel : plus ta réponse est rare, plus Comète part loin, jusqu’au tour du monde."],
 ["26 déc. 2026","Petit bac : cases impossibles signalées","Si une catégorie n’a aucune réponse possible avec la lettre tirée (un fruit en X…), le jeu te prévient et la case ne compte pas pour crier STOP."],["25 déc. 2026","Nouveau jeu : Biiip !","Une réplique culte censurée : trouve-la, chaque erreur dévoile un mot."],
@@ -897,13 +901,21 @@ function registerMe(){if(!ME_NAME)return;myUid().then(function(uid){getDoc("soci
   setDoc("social/users/"+uid,{name:ME_NAME,t:Date.now()}).catch(function(){})}).catch(function(){})})}
 /* amis */
 function friends(){return LS.get("friends",[])}
+/* où sont mes amis : en ligne, dans un salon, ou en pleine partie (on peut alors la regarder) */
+var FLIVE=[];
+function friendsLive(f){FLIVE.forEach(function(u){try{u()}catch(e){}});FLIVE=[];
+  soc().then(function(db){f.forEach(function(x){FLIVE.push(db.doc("adg/presence/"+x.uid).onSnapshot(function(s){
+    var p=s.exists?s.data():null,st=document.querySelector('[data-st="'+x.uid+'"]'),fa=document.querySelector('[data-fa="'+x.uid+'"]');if(!st||!fa)return;
+    var on=p&&Date.now()-(+p.t||0)<180000,g=on&&p.g?GAMES.find(function(y){return y.n===p.g}):null,salon=g&&g.on&&/^[A-Z0-9]{4}$/.test(p.r||"");
+    st.textContent=!on?"":p.s?"Regarde une partie de "+p.g:salon?(p.p?"En pleine partie de ":"Dans un salon de ")+p.g:g?"Joue à "+p.g:"Sur la station";st.className="fst"+(on?" on":"");
+    fa.innerHTML=salon&&!p.s?(p.p?"":'<button class="sbtn" data-a="join" data-g="'+eh(p.g)+'" data-c="'+eh(p.r)+'">Rejoindre</button>')+'<button class="sbtn" data-a="watch" data-g="'+eh(p.g)+'" data-c="'+eh(p.r)+'">👀 Regarder</button>':""}))})}).catch(function(){})}
 function saveFriends(f){LS.set("friends",f)}
 function openSocial(){
   var f=friends();
   openSheet("Social",'<div class="soc-me"><div class="av2">'+eh(initial(ME_NAME))+'</div><div><b>'+eh(ME_NAME||"")+'</b><small>Ton pseudo : tes amis t’ajoutent avec</small></div><button class="sbtn" data-a="edit">Modifier</button></div>'
     +'<form class="soc-add" id="fadd"><input id="fin" maxlength="14" placeholder="Pseudo d’un ami" autocomplete="off"><button class="sbtn inv">Ajouter</button></form><p class="soc-msg" id="fmsg"></p>'
     +'<div class="soc-link"><button class="sbtn" data-a="link">🔗 Copier mon lien d’ami</button><small id="fnet">Connexion au serveur…</small></div>'
-    +'<p class="soc-h">Mes amis ('+f.length+')</p><div id="flist">'+(f.length?f.map(function(x,i){return '<div class="frow" style="animation-delay:'+(i*.05)+'s"><div class="av2" style="background:'+GAMES[i%GAMES.length].g+'">'+eh(initial(x.name))+'</div><span>'+eh(x.name)+'</span><button class="sbtn inv" data-a="inv" data-u="'+x.uid+'">Inviter</button><button class="sbtn del" data-a="del" data-u="'+x.uid+'" title="Retirer">✕</button></div>'}).join(""):'<div class="soc-empty">Pas encore d’amis.<br>Ajoute-les avec leur pseudo pour les inviter en un clic.</div>')+'</div>',
+    +'<p class="soc-h">Mes amis ('+f.length+')</p><div id="flist">'+(f.length?f.map(function(x,i){return '<div class="frow" style="animation-delay:'+(i*.05)+'s"><div class="av2" style="background:'+GAMES[i%GAMES.length].g+'">'+eh(initial(x.name))+'</div><span>'+eh(x.name)+'<small class="fst" data-st="'+x.uid+'"></small></span><span class="fact" data-fa="'+x.uid+'"></span><button class="sbtn inv" data-a="inv" data-u="'+x.uid+'">Inviter</button><button class="sbtn del" data-a="del" data-u="'+x.uid+'" title="Retirer">✕</button></div>'}).join(""):'<div class="soc-empty">Pas encore d’amis.<br>Ajoute-les avec leur pseudo pour les inviter en un clic.</div>')+'</div>',
   function(b){
     b.querySelector("#fadd").onsubmit=function(e){e.preventDefault();addFriend(b.querySelector("#fin").value)};
     b.onclick=function(e){var t=e.target.closest("[data-a]");if(!t)return;var a=t.dataset.a,u=t.dataset.u,fr=friends().find(function(x){return x.uid===u});
@@ -911,9 +923,12 @@ function openSocial(){
       else if(a==="link"){var go=function(uid){var l=SITE+"?ami="+encodeURIComponent(uid)+"&nom="+encodeURIComponent(ME_NAME||"");copyText(l);toast("Lien d’ami copié !",l)};
         if(window.__uid)go(window.__uid);else myUid().then(go)}
       else if(a==="inv"&&fr)inviteModal(fr);
+      else if(a==="join")joinInvite(t.dataset.g,t.dataset.c);
+      else if(a==="watch")joinInvite(t.dataset.g,t.dataset.c,true);
       else if(a==="del"&&fr){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent="Retirer ?";return}saveFriends(friends().filter(function(x){return x.uid!==u}));openSocial()}};
   });
   soc().then(function(){var e=$("#fnet");if(e){e.textContent="🟢 Connecté au serveur";e.className="ok"}},function(){var e=$("#fnet");if(e){e.textContent=window.ADGAPERCU?"Aperçu dans Claude : le Social marche sur le vrai site":"🔴 Pas de connexion au serveur : vérifie ta connexion internet";e.className="ko"}});
+  friendsLive(f);
   // met à jour les pseudos des amis qui en ont changé
   f.forEach(function(x){getDoc("social/users/"+x.uid).then(function(d){if(d&&d.name&&d.name!==x.name){var all=friends();all.forEach(function(y){if(y.uid===x.uid)y.name=d.name});saveFriends(all);if(WINS.Social)openSocial()}}).catch(function(){})});
 }
@@ -947,14 +962,14 @@ function sendInvite(fr,gi){
   toast("Lien copié ! Envoie-le à "+fr.name,link);
   openGame(gi,null,"online",{code:code,host:true,name:ME_NAME});
 }
-function joinInvite(gameName,code){
+function joinInvite(gameName,code,spec){
   var gi=GAMES.findIndex(function(g){return g.n===gameName});if(gi<0||!GAMES[gi].on)return toast("Ce jeu n’existe pas dans la station.");
-  closeModal();if(lock.classList.contains("on"))lockOff();openGame(gi,null,"online",{code:code,host:false,name:ME_NAME});
+  closeModal();if(lock.classList.contains("on"))lockOff();openGame(gi,null,"online",{code:code,host:false,name:ME_NAME,spec:!!spec});
 }
 function askJoin(from,gameName,code){
   var gi=GAMES.findIndex(function(g){return g.n===gameName}),g=GAMES[gi];if(!g)return;
-  modal('<div class="big">'+ico(g.n)+'</div><h3>'+eh(from||"Un ami")+' t’invite !</h3><p>Partie de <b>'+eh(g.n)+'</b> en ligne · salon <b>'+eh(code)+'</b></p><button class="pbtn" id="jy">Rejoindre le salon</button><button class="pbtn alt" id="jn">Plus tard</button>',
-  function(m){m.querySelector("#jy").onclick=function(){joinInvite(gameName,code)};m.querySelector("#jn").onclick=closeModal},true);
+  modal('<div class="big">'+ico(g.n)+'</div><h3>'+eh(from||"Un ami")+' t’invite !</h3><p>Partie de <b>'+eh(g.n)+'</b> en ligne · salon <b>'+eh(code)+'</b></p><button class="pbtn" id="jy">Rejoindre le salon</button><button class="pbtn alt" id="jw">👀 Regarder la partie</button><button class="pbtn alt" id="jn">Plus tard</button>',
+  function(m){m.querySelector("#jy").onclick=function(){joinInvite(gameName,code)};m.querySelector("#jw").onclick=function(){joinInvite(gameName,code,true)};m.querySelector("#jn").onclick=closeModal},true);
 }
 /* boîte de réception : invitations et ajouts en ami en direct */
 function listenInbox(){myUid().then(function(uid){return soc().then(function(db){db.doc("social/inbox/"+uid).onSnapshot(function(s){
@@ -966,13 +981,13 @@ function listenInbox(){myUid().then(function(uid){return soc().then(function(db)
 })})}).catch(function(){})}
 /* bouton « Inviter des amis » ajouté dans le salon de chaque jeu en ligne */
 var ROOMW=null;
-window.ADGROOM=function(room,w){var c=String(room).slice(-4).toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))ROOMW={w:w,code:c,game:w.ADGGAME}};
+window.ADGROOM=function(room,w){if(w.ADGSPEC){if(typeof ROOMW!=="undefined")ROOMW=null;window.ADGWATCH=String(room).slice(-4).toUpperCase();return}window.ADGWATCH="";var c=String(room).slice(-4).toUpperCase();if(/^[A-Z0-9]{4}$/.test(c))ROOMW={w:w,code:c,game:w.ADGGAME}};
 function roomSpot(d,code){var re=new RegExp("(^|[^A-Za-z0-9])"+code+"([^A-Za-z0-9]|$)"),tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT),n;
   while((n=tw.nextNode())){var e=n.parentElement;if(!e||e.closest("#adgInv,script,style,button,input,textarea"))continue;if(!re.test(n.nodeValue.toUpperCase()))continue;
     var cs=e.ownerDocument.defaultView.getComputedStyle(e);if(cs.visibility==="hidden"||!e.getClientRects().length)continue;return e}return null}
 function roomTick(){if(!ROOMW)return;var w=ROOMW.w,d;
   try{if(!w.frameElement||!w.frameElement.isConnected){ROOMW=null;return}d=w.document}catch(e){ROOMW=null;return}
-  if(!d||!d.body)return;var b=d.getElementById("adgInv"),e=roomSpot(d,ROOMW.code);
+  if(!d||!d.body)return;var b=d.getElementById("adgInv"),e=roomSpot(d,ROOMW.code);if(ROOMW.lobby!==!!e){ROOMW.lobby=!!e;try{ADM.beat()}catch(x){}}
   if(!e){if(b)b.remove();return}if(b)return;
   var t=e;while(t.parentElement&&t.parentElement!==d.body&&w.getComputedStyle(t).display.indexOf("inline")===0)t=t.parentElement;
   var I=function(el,css){css.split(";").forEach(function(p){var k=p.indexOf(":");if(k>0)el.style.setProperty(p.slice(0,k).trim(),p.slice(k+1).trim(),"important")})};
@@ -1016,8 +1031,8 @@ var ADM=(function(){
   /* présence : la page admin voit qui a la station ouverte, et dans quel jeu */
   var VER=(location.pathname.split("/").pop()||"index").replace(".html","");
   function beat(){if(document.hidden||window.ADGAPERCU)return;
-    var f=document.querySelector("iframe"),g=f&&f.isConnected?(window.ADGCUR||""):"",r=typeof ROOMW!=="undefined"&&ROOMW?ROOMW.code:"";
-    myUid().then(function(u){var nm=ME_NAME;try{nm=nm||localStorage.getItem("adg_name")}catch(e){}return setDoc("adg/presence/"+u,{n:String(nm||""),v:VER,g:g,r:r,t:Date.now()})}).catch(function(){})}
+    var f=document.querySelector("iframe"),g=f&&f.isConnected?(window.ADGCUR||""):"",r=typeof ROOMW!=="undefined"&&ROOMW?ROOMW.code:"",pl=r&&!ROOMW.lobby?1:0,sp=g&&window.ADGWATCH?1:0;
+    myUid().then(function(u){var nm=ME_NAME;try{nm=nm||localStorage.getItem("adg_name")}catch(e){}return setDoc("adg/presence/"+u,{n:String(nm||""),v:VER,g:g,r:r,p:pl,s:sp,t:Date.now()})}).catch(function(){})}
   setTimeout(function(){apply();beat();setInterval(beat,60000);document.addEventListener("visibilitychange",beat);
     soc().then(function(db){db.doc("adg/config").onSnapshot(function(s){if(!s.exists)return;var d=s.data()||{};
       verif(d).then(function(o){if(!o||(o.t||0)<(C.t||0))return;C={hidden:arr(o.hidden),news:arr(o.news),ban:arr(o.ban),t:o.t||0};try{localStorage.setItem("adg_cfg",JSON.stringify(C))}catch(e){}apply()})})}).catch(function(){})},400);
