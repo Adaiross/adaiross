@@ -2,6 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f7bff">
 <script>
 /* Envoie chaque visiteur vers la version de son appareil, quelle que soit la page ouverte.
    Un choix fait dans les Réglages (clé « adg_ver ») passe avant la détection. */
@@ -29,7 +34,7 @@
 (function(){try{if(localStorage.getItem("adg_dbdle"))return;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('"DBZdle"')>=0)localStorage.setItem(k,v.split('"DBZdle"').join('"DBdle"'))}localStorage.setItem("adg_dbdle","1")}catch(e){}})();
 
 /* nouvelle version du site en ligne ? on propose de recharger (un onglet resté ouvert garderait l'ancienne version des jeux) */
-(function(){var V="adaiross-games-v39";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
+(function(){var V="adaiross-games-v41";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
 function check(){if(shown||document.hidden||Date.now()-last<60000)return;last=Date.now();
   fetch("sw.js",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/adaiross-games-v\d+/);if(!m||m[0]===V||shown)return;shown=true;
     var b=document.createElement("div");b.setAttribute("role","status");b.style.cssText="position:fixed;z-index:2147483000;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(20,22,30,.92);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 20px)";
@@ -439,7 +444,7 @@ button.gl:active,a.gl:active{--gw:.6;transform:scale(1.045)}
   <div id="home">
     <div id="pages">
       <section class="page" aria-label="Écran d’accueil">
-        <div class="wdg"><button class="wg" id="wcal"></button><button class="wg" id="wlast"></button></div>
+        <div class="wdg"><button class="wg" id="wcal"></button></div>
         <div class="apps hg" id="grid"></div>
       </section>
       <section class="page" aria-label="Bibliothèque de jeux"><button class="lsearch gl">Bibliothèque de jeux</button><div class="lib" id="lib"></div></section>
@@ -703,7 +708,7 @@ function tick(){var d=new Date(),t=d.toLocaleTimeString("fr-FR",{hour:"2-digit",
   $("#c1").textContent=$("#c2").textContent=$("#lt").textContent=t;$("#ld").textContent=f({weekday:"long",day:"numeric",month:"long"});
   $("#wcal").innerHTML='<b>'+f({weekday:"long"}).replace(/^./,function(c){return c.toUpperCase()})+'</b><span class="d">'+d.getDate()+'</span><p>'+f({month:"long",year:"numeric"})+'<br>'+GAMES.length+' jeux prêts</p>'}
 $("#wcal").onclick=function(){openNews()};
-function lastW(){var n=LS.get("iph_last",null),i=gi(n),has=i>=0;if(!has)i=0;var w=$("#wlast");w.style.setProperty("--g",GAMES[i].g);w.innerHTML=ico(GAMES[i].n)+'<small>'+(has?"Rejouer à":"Pour commencer")+'</small><b>'+eh(nm(GAMES[i].n))+'</b>';w.onclick=function(){openGame(i,w)}}
+function lastW(){if(!$("#wlast"))return;var n=LS.get("iph_last",null),i=gi(n),has=i>=0;if(!has)i=0;var w=$("#wlast");w.style.setProperty("--g",GAMES[i].g);w.innerHTML=ico(GAMES[i].n)+'<small>'+(has?"Rejouer à":"Pour commencer")+'</small><b>'+eh(nm(GAMES[i].n))+'</b>';w.onclick=function(){openGame(i,w)}}
 tick();setInterval(tick,5000);
 if(navigator.getBattery)navigator.getBattery().then(function(b){function s(){$("#bl").style.width=Math.max(8,b.level*100)+"%"}s();b.onlevelchange=s}).catch(function(){});
 

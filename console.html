@@ -25,7 +25,7 @@
 (function(){try{if(localStorage.getItem("adg_dbdle"))return;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('"DBZdle"')>=0)localStorage.setItem(k,v.split('"DBZdle"').join('"DBdle"'))}localStorage.setItem("adg_dbdle","1")}catch(e){}})();
 
 /* nouvelle version du site en ligne ? on propose de recharger (un onglet resté ouvert garderait l'ancienne version des jeux) */
-(function(){var V="adaiross-games-v39";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
+(function(){var V="adaiross-games-v41";if(!/^https?:$/.test(location.protocol)||/claude|usercontent/.test(location.hostname))return;var shown=false,last=0;
 function check(){if(shown||document.hidden||Date.now()-last<60000)return;last=Date.now();
   fetch("sw.js",{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=t.match(/adaiross-games-v\d+/);if(!m||m[0]===V||shown)return;shown=true;
     var b=document.createElement("div");b.setAttribute("role","status");b.style.cssText="position:fixed;z-index:2147483000;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(20,22,30,.92);color:#fff;font:600 14px/1.3 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100% - 20px)";
@@ -39,6 +39,11 @@ document.addEventListener("visibilitychange",check);setInterval(check,120000);se
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f7bff">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Adaiross’ Games</title>
 <script>
