@@ -1,4 +1,4 @@
-const CACHE = "adaiross-games-v44";
+const CACHE = "adaiross-games-v45";
 const PETITS = ["./", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon-32.png"];
 self.addEventListener("install", event => {
   // on garde aussi la version ouverte pendant l'installation, pour qu'elle marche hors ligne dès la première visite
